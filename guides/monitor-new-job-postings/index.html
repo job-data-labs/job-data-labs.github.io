@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monitor New Job Postings Across Companies | Job Data Labs</title>
+<meta name="description" content="Track new jobs across company career sites with stable posting IDs, a saved set of seen jobs, and a schedule that handles failed board reads.">
+<link rel="canonical" href="https://job-data-labs.github.io/guides/monitor-new-job-postings/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Job Data Labs">
+<meta property="og:title" content="Monitor New Job Postings Across Companies">
+<meta property="og:description" content="Track new jobs across company career sites with stable posting IDs, a saved set of seen jobs, and a schedule that handles failed board reads.">
+<meta property="og:url" content="https://job-data-labs.github.io/guides/monitor-new-job-postings/">
+<link rel="stylesheet" href="/site.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Monitor New Job Postings Across Companies","description":"Track new jobs across company career sites with stable posting IDs, a saved set of seen jobs, and a schedule that handles failed board reads.","dateModified":"2026-12-09","author":{"@type":"Organization","name":"Job Data Labs"},"publisher":{"@type":"Organization","name":"Job Data Labs"}}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="wrap site-nav"><a class="wordmark" href="/">Job Data Labs</a>
+<nav aria-label="Site"><a href="/">Directory</a><a href="/guides/">Guides</a><a href="/about/">About this data</a></nav></div></header>
+<main id="main" class="wrap"><article class="guide"><header class="page-head"><p class="eyebrow"><a href="/guides/">Guides</a></p>
+<h1>Monitor New Job Postings Across Companies</h1><p class="deck">To monitor new jobs, fetch your chosen company boards on a schedule and compare stable posting IDs with a saved set of IDs you have already seen. Alert on unfamiliar IDs and keep the saved state when any board read fails.</p><p class="muted">Last checked <time datetime="2026-12-09">2026-12-09</time></p></header>
+<section class="section"><h2>Fetch the boards, then diff the IDs</h2><p>This example polls <code>GET https://boards-api.greenhouse.io/v1/boards/{board}/jobs</code> for two boards and saves a local set of seen posting IDs. It prints current jobs on the first run. For a quiet launch, use that run to initialize state and start sending alerts on the next successful run.</p>
+<p>Schedule the saved script with cron or Task Scheduler and use one working directory per feed, with overlapping runs disabled. Store state on persistent disk. Keep the ATS, board token and posting ID together to distinguish overlapping numeric IDs.</p>
+<h3>Shell</h3><pre><code>curl -fsS &#39;https://boards-api.greenhouse.io/v1/boards/stripe/jobs&#39;</code></pre>
+<h3>Node.js 18+ · save as a .mjs file</h3><pre><code>import { readFile, rename, writeFile } from &#39;node:fs/promises&#39;;
+import { setTimeout as wait } from &#39;node:timers/promises&#39;;
+
+const state = &#39;seen-jobs.json&#39;;
+const previous = await readFile(state, &#39;utf8&#39;).catch(error =&gt; {
+    if (error.code === &#39;ENOENT&#39;) return &#39;[]&#39;;
+    throw error;
+});
+const seen = new Set(JSON.parse(previous));
+const fresh = [];
+const boards = [&#39;stripe&#39;, &#39;datadog&#39;];
+
+for (const [index, board] of boards.entries()) {
+    if (index) await wait(1200);
+    const url = &#39;https://boards-api.greenhouse.io/v1/boards/&#39; + board + &#39;/jobs&#39;;
+    const response = await fetch(url, { signal: AbortSignal.timeout(20_000) });
+    if (!response.ok) throw new Error(board + &#39;: HTTP &#39; + response.status);
+    const { jobs } = await response.json();
+    for (const job of jobs) {
+        if (job.id == null) throw new Error(&#39;Missing posting ID for &#39; + board);
+        const id = [&#39;greenhouse&#39;, board, job.id].join(&#39;:&#39;);
+        if (seen.has(id)) continue;
+        seen.add(id);
+        fresh.push({ id, title: job.title, url: job.absolute_url });
+    }
+}
+
+if (fresh.length) {
+    const lines = fresh.map(row =&gt; JSON.stringify(row)).join(&#39;\n&#39;) + &#39;\n&#39;;
+    await new Promise((resolve, reject) =&gt; {
+        process.stdout.write(lines, error =&gt; error ? reject(error) : resolve());
+    });
+}
+await writeFile(state + &#39;.tmp&#39;, JSON.stringify([...seen]));
+await rename(state + &#39;.tmp&#39;, state);</code></pre>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Fetch the boards, then diff the IDs"><table>
+<thead><tr><th scope="col">Field</th><th scope="col">What it contains</th></tr></thead>
+<tbody><tr><th scope="row"><code>jobs[].id</code></th><td>Posting identity within the Greenhouse board.</td></tr><tr><th scope="row"><code>title, absolute_url</code></th><td>Human-readable fields to include in an alert.</td></tr><tr><th scope="row"><code>updated_at</code></th><td>Modification time. Use a separate change flag if you want alerts for edits.</td></tr></tbody></table></div></section>
+<section class="section"><h2>Schedule only-new runs on the Actor</h2><p>Save an Actor task with the boards under <code>companies</code>, <code>onlyNewJobs: true</code> and a distinct <code>stateKey</code> (Memory name) for this feed. Add the task to an Apify schedule and process its dataset after successful runs. The first run can return existing matches.</p>
+<p>If changing filters, decide whether to keep the same seen history or use a new Memory name. Keep only-new IDs associated with the specific feed and give downstream consumers a stable ID for deduplication.</p>
+
+</section>
+
+<section class="section"><h2>Limits and pitfalls</h2><p>Use a cadence that fits the alerts you need and gives the previous run time to finish. A missing job can mean the board was unavailable or a page failed. For closure tracking, count absences only after a successful complete read.</p>
+<p>Persist state after output to avoid losing an alert on a failed run. An interruption after output and before the state write can repeat an alert, so deduplicate downstream by posting ID. For ongoing use, store large seen sets in a database.</p>
+<p>Respect published limits. On HTTP 429, pause for the server’s <code>Retry-After</code> value when provided, or back off before a later attempt. Never use proxies to evade rate limits.</p></section>
+
+<section class="section"><h2>Related guides</h2><ul class="hub-list guide-list"><li><div><a href="/guides/greenhouse-job-board-api/">Greenhouse Job Board API: List Jobs and Pay Ranges</a></div></li><li><div><a href="/guides/job-postings-api/">Job Postings API: Public Feeds, Scrapers and Data</a></div></li></ul></section>
+<section class="section"><h2>Sources</h2><ul class="related"><li><a href="https://docs.greenhouse.io/job-board.html">Greenhouse Job Board API</a></li><li><a href="https://docs.apify.com/actors/running/schedules">Apify task schedules</a></li></ul></section>
+<p class="cta">Get public jobs from 21 ATSs in one schema with the <a href="https://apify.com/jobdatalabs/ats-job-scraper">ATS Job Scraper</a>. It includes a directory of 46,000+ public job boards, filters and only-new runs. At Free/Bronze rates, job rows cost $1.50 per 1,000 and a directory search adds $0.01 per run. Each run adds a start charge of $0.00005 per GB of memory (1 GB minimum). Apify Free includes $5 of monthly prepaid usage.
+<br><a href="https://huggingface.co/datasets/jobdatalabs/ats-job-postings">Free job postings dataset</a> · <a href="https://github.com/job-data-labs/ats-job-board-apis">ATS API reference repo</a></p></article></main>
+<footer class="site-footer"><div class="wrap"><a href="/">Job Data Labs</a><a href="/about/">Sources and employer removal</a></div></footer>
+</body></html>

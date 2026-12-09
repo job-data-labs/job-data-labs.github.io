@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workable, Recruitee and Personio Public Job Feeds | Job Data Labs</title>
+<meta name="description" content="Read Workable’s public widget JSON, Recruitee’s offers JSON, and Personio’s XML feed. See the endpoints, fields, and parsing examples.">
+<link rel="canonical" href="https://job-data-labs.github.io/guides/workable-recruitee-personio-feeds/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Job Data Labs">
+<meta property="og:title" content="Workable, Recruitee and Personio Public Job Feeds">
+<meta property="og:description" content="Read Workable’s public widget JSON, Recruitee’s offers JSON, and Personio’s XML feed. See the endpoints, fields, and parsing examples.">
+<meta property="og:url" content="https://job-data-labs.github.io/guides/workable-recruitee-personio-feeds/">
+<link rel="stylesheet" href="/site.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Workable, Recruitee and Personio Public Job Feeds","description":"Read Workable’s public widget JSON, Recruitee’s offers JSON, and Personio’s XML feed. See the endpoints, fields, and parsing examples.","dateModified":"2026-12-09","author":{"@type":"Organization","name":"Job Data Labs"},"publisher":{"@type":"Organization","name":"Job Data Labs"}}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="wrap site-nav"><a class="wordmark" href="/">Job Data Labs</a>
+<nav aria-label="Site"><a href="/">Directory</a><a href="/guides/">Guides</a><a href="/about/">About this data</a></nav></div></header>
+<main id="main" class="wrap"><article class="guide"><header class="page-head"><p class="eyebrow"><a href="/guides/">Guides</a></p>
+<h1>Workable, Recruitee and Personio Public Job Feeds</h1><p class="deck">Workable and Recruitee hosted careers sites expose JSON job feeds, while Personio can publish an XML feed. Start with the employer’s hosted board to get the account or tenant, then read the corresponding public route.</p><p class="muted">Last checked <time datetime="2026-12-09">2026-12-09</time></p></header>
+<section class="section"><h2>Workable widget JSON</h2><p>Get the account from <code>apply.workable.com/{account}</code>, then request <code>GET https://apply.workable.com/api/v1/widget/accounts/{account}</code>. Add <code>details=true</code> for description HTML. The widget route is used on public careers pages. Workable’s employer API has its own credentials and contract.</p>
+<p>A URL under <code>apply.workable.com/j/{shortcode}</code> identifies one job. Follow the employer’s careers link to find the account for the full list.</p>
+<h3>Shell</h3><pre><code>curl -fsS &#39;https://apply.workable.com/api/v1/widget/accounts/huggingface?details=true&#39;</code></pre>
+<h3>Node.js 18+ · save as a .mjs file</h3><pre><code>const account = encodeURIComponent(process.argv[2] ?? &#39;huggingface&#39;);
+const url = &#39;https://apply.workable.com/api/v1/widget/accounts/&#39; + account
+    + &#39;?details=true&#39;;
+const response = await fetch(url, { signal: AbortSignal.timeout(20_000) });
+if (!response.ok) throw new Error(&#39;HTTP &#39; + response.status);
+const { jobs } = await response.json();
+for (const job of jobs) {
+    console.log(JSON.stringify({
+        id: job.shortcode, title: job.title, url: job.shortlink ?? job.url,
+        description: job.description
+    }));
+}</code></pre>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Workable widget JSON"><table>
+<thead><tr><th scope="col">Field</th><th scope="col">What it contains</th></tr></thead>
+<tbody><tr><th scope="row"><code>name, jobs[]</code></th><td>Account label and published jobs.</td></tr><tr><th scope="row"><code>shortcode, title, department, locations[]</code></th><td>Posting identity, title, department and optional location rows. Skip locations marked hidden.</td></tr><tr><th scope="row"><code>description, shortlink, url, application_url</code></th><td>Expanded description HTML, job URL candidates and application URL.</td></tr></tbody></table></div></section>
+<section class="section"><h2>Recruitee offers JSON</h2><p>Take the tenant from <code>{tenant}.recruitee.com</code> and request <code>GET https://{tenant}.recruitee.com/api/offers/</code>. Read all rows in <code>offers</code>, and when a <code>status</code> field is present, keep published offers.</p>
+<p>Some older sites redirect to the employer’s current board. Use the supplied <code>careers_url</code> for links, including when the current board uses a custom domain.</p>
+<h3>Shell</h3><pre><code>curl -fsS &#39;https://bunq.recruitee.com/api/offers/&#39;</code></pre>
+<h3>Node.js 18+ · save as a .mjs file</h3><pre><code>const tenant = process.argv[2] ?? &#39;bunq&#39;;
+if (!/^[a-z0-9-]+$/i.test(tenant)) throw new Error(&#39;Use a tenant subdomain&#39;);
+const response = await fetch(&#39;https://&#39; + tenant + &#39;.recruitee.com/api/offers/&#39;,
+    { signal: AbortSignal.timeout(20_000) });
+if (!response.ok) throw new Error(&#39;HTTP &#39; + response.status);
+const { offers } = await response.json();
+for (const offer of offers) {
+    if (offer.status &amp;&amp; offer.status !== &#39;published&#39;) continue;
+    console.log(JSON.stringify({
+        id: offer.id, title: offer.title, url: offer.careers_url, salary: offer.salary
+    }));
+}</code></pre>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Recruitee offers JSON"><table>
+<thead><tr><th scope="col">Field</th><th scope="col">What it contains</th></tr></thead>
+<tbody><tr><th scope="row"><code>offers[].id, title, status</code></th><td>Offer identity, title and publication status when provided.</td></tr><tr><th scope="row"><code>location, locations[], department, published_at</code></th><td>Display location, additional locations, department and publication date.</td></tr><tr><th scope="row"><code>description, requirements, careers_url, careers_apply_url</code></th><td>Ad and requirements HTML plus job and application links.</td></tr><tr><th scope="row"><code>salary.min, salary.max, salary.currency, salary.period</code></th><td>Structured salary fields where the employer publishes them.</td></tr></tbody></table></div></section>
+<section class="section"><h2>Personio XML</h2><p>Look for the employer subdomain on <code>{tenant}.jobs.personio.de</code> or <code>{tenant}.jobs.personio.com</code>. Personio documents <code>GET https://{tenant}.jobs.personio.de/xml?language=en</code> for the employer-enabled XML export. Set the language for the text you need.</p>
+<p>Parse the <code>workzag-jobs</code> document and read each <code>position</code>. Use an XML parser to preserve element structure and CDATA. The public job link on the documented host is <code>/job/{id}</code>.</p>
+<h3>Shell</h3><pre><code>curl -fsS &#39;https://1komma5grad.jobs.personio.de/xml?language=en&#39;</code></pre>
+<h3>Python 3 · save as a .py file</h3><pre><code>import json
+import re
+import sys
+import xml.etree.ElementTree as ET
+from urllib.request import urlopen
+
+tenant = sys.argv[1] if len(sys.argv) &gt; 1 else &quot;1komma5grad&quot;
+if not re.fullmatch(r&quot;[a-z0-9-]+&quot;, tenant, re.I):
+    raise SystemExit(&quot;Use a tenant subdomain&quot;)
+base = f&quot;https://{tenant}.jobs.personio.de&quot;
+with urlopen(base + &quot;/xml?language=en&quot;, timeout=20) as response:
+    feed = ET.fromstring(response.read())
+if feed.tag != &quot;workzag-jobs&quot;:
+    raise ValueError(&quot;Expected a Personio XML feed&quot;)
+for position in feed.findall(&quot;position&quot;):
+    job_id = position.findtext(&quot;id&quot;)
+    print(json.dumps({&quot;id&quot;: job_id, &quot;title&quot;: position.findtext(&quot;name&quot;),
+                      &quot;office&quot;: position.findtext(&quot;office&quot;), &quot;url&quot;: f&quot;{base}/job/{job_id}&quot;}))</code></pre>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Personio XML"><table>
+<thead><tr><th scope="col">Field</th><th scope="col">What it contains</th></tr></thead>
+<tbody><tr><th scope="row"><code>position/id, position/name, position/subcompany</code></th><td>Posting ID, title and employer subdivision when supplied.</td></tr><tr><th scope="row"><code>office, additionalOffices/office, department, createdAt</code></th><td>Locations, department and source timestamp.</td></tr><tr><th scope="row"><code>jobDescriptions/jobDescription/name, jobDescriptions/jobDescription/value</code></th><td>Section labels and content, which can contain HTML.</td></tr></tbody></table></div></section>
+
+<section class="section"><h2>Limits and pitfalls</h2><p>These routes return one listing per board. The expanded Workable request and Recruitee’s description fields can make responses large. Cache the results and use one request at a time on shared vendor hosts.</p>
+<p>A missing Personio feed can mean the employer has disabled XML export. Treat errors or unexpected formats as unavailable board reads. Workable and Personio pay may be in the description, while Recruitee also has an optional salary object.</p>
+<p>Respect published limits. On HTTP 429, pause for the server’s <code>Retry-After</code> value when provided, or back off before a later attempt. Never use proxies to evade rate limits.</p></section>
+<section class="section"><h2>Examples from the directory</h2><ul class="related"><li><a href="/ats/workable/">Companies using Workable</a> · <a href="/company/rentokil-initial/">Rentokil Initial</a>, <a href="/company/apexfocusgroup/">ApexFocusGroup</a>, <a href="/company/apt-resources/">Apt Resources</a></li><li><a href="/ats/recruitee/">Companies using Recruitee</a> · <a href="/company/transperfect-2105ea907b/">TransPerfect</a>, <a href="/company/vdk-groep-b-v/">VDK Groep B.V.</a>, <a href="/company/ewor-gmbh-5b9ef055c2/">EWOR GmbH</a></li><li><a href="/ats/personio/">Companies using Personio</a> · <a href="/company/1komma5-technology-gmbh/">1KOMMA5° Technology GmbH</a>, <a href="/company/init-ag/">]init[ AG</a>, <a href="/company/brillen-rottler-gmbh-co-kg/">Brillen Rottler GmbH &amp; Co. KG</a></li></ul></section>
+
+<section class="section"><h2>Sources</h2><ul class="related"><li><a href="https://help.workable.com/hc/en-us/articles/115012771647-Using-the-Workable-API-to-create-a-careers-page">Workable careers page options</a></li><li><a href="https://github.com/job-data-labs/ats-job-board-apis#workable">Job Data Labs Workable widget reference</a></li><li><a href="https://support.recruitee.com/en/articles/1066282-api-documentation">Recruitee API overview</a></li><li><a href="https://developer.personio.de/docs/integration-of-open-positions">Personio XML careers page integration</a></li></ul></section>
+<p class="cta">Get public jobs from 21 ATSs in one schema with the <a href="https://apify.com/jobdatalabs/ats-job-scraper">ATS Job Scraper</a>. It includes a directory of 46,000+ public job boards, filters and only-new runs. At Free/Bronze rates, job rows cost $1.50 per 1,000 and a directory search adds $0.01 per run. Each run adds a start charge of $0.00005 per GB of memory (1 GB minimum). Apify Free includes $5 of monthly prepaid usage.
+<br><a href="https://apify.com/jobdatalabs/workable-jobs-scraper">Workable Jobs Scraper</a> · <a href="https://apify.com/jobdatalabs/personio-jobs-scraper">Personio Jobs Scraper</a> · <a href="https://huggingface.co/datasets/jobdatalabs/ats-job-postings">Free job postings dataset</a> · <a href="https://github.com/job-data-labs/ats-job-board-apis">ATS API reference repo</a></p></article></main>
+<footer class="site-footer"><div class="wrap"><a href="/">Job Data Labs</a><a href="/about/">Sources and employer removal</a></div></footer>
+</body></html>

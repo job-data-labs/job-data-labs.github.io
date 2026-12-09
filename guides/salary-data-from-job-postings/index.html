@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to Get Salary Data From Job Postings | Job Data Labs</title>
+<meta name="description" content="Extract structured pay ranges from public ATS feeds, find salary text in descriptions, and preserve currency, pay period, and location.">
+<link rel="canonical" href="https://job-data-labs.github.io/guides/salary-data-from-job-postings/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Job Data Labs">
+<meta property="og:title" content="How to Get Salary Data From Job Postings">
+<meta property="og:description" content="Extract structured pay ranges from public ATS feeds, find salary text in descriptions, and preserve currency, pay period, and location.">
+<meta property="og:url" content="https://job-data-labs.github.io/guides/salary-data-from-job-postings/">
+<link rel="stylesheet" href="/site.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"How to Get Salary Data From Job Postings","description":"Extract structured pay ranges from public ATS feeds, find salary text in descriptions, and preserve currency, pay period, and location.","dateModified":"2026-12-09","author":{"@type":"Organization","name":"Job Data Labs"},"publisher":{"@type":"Organization","name":"Job Data Labs"}}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="wrap site-nav"><a class="wordmark" href="/">Job Data Labs</a>
+<nav aria-label="Site"><a href="/">Directory</a><a href="/guides/">Guides</a><a href="/about/">About this data</a></nav></div></header>
+<main id="main" class="wrap"><article class="guide"><header class="page-head"><p class="eyebrow"><a href="/guides/">Guides</a></p>
+<h1>How to Get Salary Data From Job Postings</h1><p class="deck">Read structured salary fields from the ATS when an employer publishes them, then check the posting’s text for salary language. Keep the original amounts, currency, pay period and location together so the ranges remain comparable.</p><p class="muted">Last checked <time datetime="2026-12-09">2026-12-09</time></p></header>
+<section class="section"><h2>Read structured pay and find candidate text</h2><p>Start with <code>GET https://api.ashbyhq.com/posting-api/job-board/{board}?includeCompensation=true</code> for a worked example. This request returns descriptions and any published compensation in one response. Read salary components and look for candidate lines in <code>descriptionPlain</code> when a posting has no structured salary component.</p>
+<p>Mark text matches for review before parsing amounts. Pay text can mention bonus, equity, an expected range, or separate figures for several locations.</p>
+<h3>Shell</h3><pre><code>curl -fsS &#39;https://api.ashbyhq.com/posting-api/job-board/openai?includeCompensation=true&#39;</code></pre>
+<h3>Node.js 18+ · save as a .mjs file</h3><pre><code>const board = encodeURIComponent(process.argv[2] ?? &#39;openai&#39;);
+const url = &#39;https://api.ashbyhq.com/posting-api/job-board/&#39; + board
+    + &#39;?includeCompensation=true&#39;;
+const response = await fetch(url, { signal: AbortSignal.timeout(20_000) });
+if (!response.ok) throw new Error(&#39;HTTP &#39; + response.status);
+const { jobs } = await response.json();
+
+for (const job of jobs) {
+    if (job.isListed === false) continue;
+    const salary = (job.compensation?.summaryComponents ?? [])
+        .filter(part =&gt; part.compensationType === &#39;Salary&#39;);
+    const candidateLines = salary.length ? [] : (job.descriptionPlain ?? &#39;&#39;)
+        .split(/\r?\n/).filter(line =&gt; /salary|compensation|pay range/i.test(line));
+    console.log(JSON.stringify({
+        url: job.jobUrl, location: job.location, salary, candidateLines
+    }));
+}</code></pre>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Read structured pay and find candidate text"><table>
+<thead><tr><th scope="col">Source field</th><th scope="col">How to read it</th></tr></thead>
+<tbody><tr><th scope="row"><code>Greenhouse pay_input_ranges[]</code></th><td>Request pay_transparency=true. Divide min_cents and max_cents by 100 and read currency_type.</td></tr><tr><th scope="row"><code>Lever salaryRange</code></th><td>Use min, max, currency and interval when present.</td></tr><tr><th scope="row"><code>Ashby compensation.summaryComponents[]</code></th><td>Use minValue, maxValue, currencyCode and interval from Salary components. Preserve location tiers when supplied.</td></tr><tr><th scope="row"><code>Recruitee salary</code></th><td>Use min, max, currency and period from the optional salary object.</td></tr><tr><th scope="row"><code>Rippling payRangeDetails</code></th><td>Read detail. Preserve distinct location and currency entries as published.</td></tr><tr><th scope="row"><code>Teamtailor _jobposting.baseSalary, softgarden item.baseSalary</code></th><td>Structured salary may appear in the public JSON metadata where available.</td></tr><tr><th scope="row"><code>Pinpoint compensation_minimum, compensation_maximum</code></th><td>Read published amounts with compensation_currency and compensation_frequency when compensation_visible is true.</td></tr><tr><th scope="row"><code>d.vinci jobOpening.salary</code></th><td>Structured salary when published. The listing can also provide a salaryRange text hint.</td></tr><tr><th scope="row"><code>Breezy HR salary, baseSalary</code></th><td>The public list can carry salary text. Some posting pages also expose structured baseSalary in their job metadata.</td></tr><tr><th scope="row"><code>BambooHR result.jobOpening.compensation</code></th><td>Read the detail response’s compensation text.</td></tr><tr><th scope="row"><code>Homerun salary_indication</code></th><td>Read published salary text from the Atom entry and preserve its wording.</td></tr><tr><th scope="row"><code>Workable description, Personio jobDescriptions, SmartRecruiters jobAd.sections, Workday jobPostingInfo.jobDescription</code></th><td>Read the public description sections for pay text. Keep the source wording with any extracted amount.</td></tr><tr><th scope="row"><code>Gem content_plain, JazzHR description, Jobvite description, Trakstar Hire description</code></th><td>Look for pay in the job ad or its feed description. On Oracle Recruiting Cloud, check the public posting page for pay text.</td></tr></tbody></table></div></section>
+
+<section class="section"><h2>Limits and pitfalls</h2><p>A missing amount means the source omitted usable pay data. Leave it unknown. Keep location-specific tiers and show whether a value describes base pay or includes other compensation.</p>
+<p>Compare amounts in the same currency and pay period. If you annualize an hourly range, record the hours-per-year assumption. Cache the board and fetch detail only where it can add fields.</p>
+<p>Respect published limits. On HTTP 429, pause for the server’s <code>Retry-After</code> value when provided, or back off before a later attempt. Never use proxies to evade rate limits.</p></section>
+
+<section class="section"><h2>Related guides</h2><ul class="hub-list guide-list"><li><div><a href="/guides/greenhouse-job-board-api/">Greenhouse Job Board API: List Jobs and Pay Ranges</a></div></li><li><div><a href="/guides/lever-postings-api/">Lever Postings API: List and Page Company Jobs</a></div></li><li><div><a href="/guides/ashby-job-board-api/">Ashby Job Board API: List Jobs and Compensation</a></div></li><li><div><a href="/guides/workable-recruitee-personio-feeds/">Workable, Recruitee and Personio Public Job Feeds</a></div></li><li><div><a href="/guides/bamboohr-jobs-api/">BambooHR Jobs API: Read a Public Careers Board</a></div></li></ul></section>
+<section class="section"><h2>Sources</h2><ul class="related"><li><a href="https://docs.greenhouse.io/job-board.html">Greenhouse Job Board API</a></li><li><a href="https://github.com/lever/postings-api">Lever Postings API documentation</a></li><li><a href="https://developers.ashbyhq.com/docs/public-job-posting-api">Ashby Job Postings API</a></li><li><a href="https://github.com/job-data-labs/ats-job-board-apis#contents">Job Data Labs public ATS field reference</a></li></ul></section>
+<p class="cta">Get public jobs from 21 ATSs in one schema with the <a href="https://apify.com/jobdatalabs/ats-job-scraper">ATS Job Scraper</a>. It includes a directory of 46,000+ public job boards, filters and only-new runs. At Free/Bronze rates, job rows cost $1.50 per 1,000 and a directory search adds $0.01 per run. Each run adds a start charge of $0.00005 per GB of memory (1 GB minimum). Apify Free includes $5 of monthly prepaid usage.
+<br><a href="https://huggingface.co/datasets/jobdatalabs/ats-job-postings">Free job postings dataset</a> · <a href="https://github.com/job-data-labs/ats-job-board-apis">ATS API reference repo</a></p></article></main>
+<footer class="site-footer"><div class="wrap"><a href="/">Job Data Labs</a><a href="/about/">Sources and employer removal</a></div></footer>
+</body></html>

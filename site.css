@@ -70,6 +70,13 @@ td:last-child { white-space: nowrap; }
 .company-list small { display: block; color: var(--muted); overflow-wrap: anywhere; }
 .hub-list a, .company-list a { font-weight: 640; }
 .prose { max-width: 72ch; }
+.guide, .guide-index { max-width: 84ch; }
+.guide h1 { max-width: 28ch; }
+.guide pre, .guide .table-scroll { margin: .55rem 0 1.2rem; }
+.guide td:last-child { white-space: normal; }
+.guide .cta { margin-top: 2.5rem; }
+.guide-list small { display: block; margin-top: .2rem; color: var(--muted); overflow-wrap: anywhere; }
+.feed-guide p + p { margin-top: .65rem; }
 .visually-hidden, .skip:not(:focus) { position: absolute; clip-path: inset(50%); inline-size: 1px; block-size: 1px; overflow: hidden; white-space: nowrap; }
 .skip:focus { position: fixed; z-index: 1; background: #fff; padding: .65rem; }
 @media (max-width: 46rem) {

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which ATS Does a Company Use? Check Its Careers URL | Job Data Labs</title>
+<meta name="description" content="Identify a company’s applicant tracking system from recruiting links, embeds, and public network requests. Compare 21 hosted URL patterns.">
+<link rel="canonical" href="https://job-data-labs.github.io/guides/which-ats-does-a-company-use/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Job Data Labs">
+<meta property="og:title" content="Which ATS Does a Company Use? Check Its Careers URL">
+<meta property="og:description" content="Identify a company’s applicant tracking system from recruiting links, embeds, and public network requests. Compare 21 hosted URL patterns.">
+<meta property="og:url" content="https://job-data-labs.github.io/guides/which-ats-does-a-company-use/">
+<link rel="stylesheet" href="/site.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Which ATS Does a Company Use? Check Its Careers URL","description":"Identify a company’s applicant tracking system from recruiting links, embeds, and public network requests. Compare 21 hosted URL patterns.","dateModified":"2026-12-09","author":{"@type":"Organization","name":"Job Data Labs"},"publisher":{"@type":"Organization","name":"Job Data Labs"}}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="wrap site-nav"><a class="wordmark" href="/">Job Data Labs</a>
+<nav aria-label="Site"><a href="/">Directory</a><a href="/guides/">Guides</a><a href="/about/">About this data</a></nav></div></header>
+<main id="main" class="wrap"><article class="guide"><header class="page-head"><p class="eyebrow"><a href="/guides/">Guides</a></p>
+<h1>Which ATS Does a Company Use? Check Its Careers URL</h1><p class="deck">Open an employer’s careers page and follow a job link to identify its applicant tracking system from the destination hostname. When the careers page stays on the employer’s domain, inspect the embed, application link or public job listing request for a vendor hostname.</p><p class="muted">Last checked <time datetime="2026-12-09">2026-12-09</time></p></header>
+<section class="section"><h2>Check the destination or embedded board</h2><p>Copy the public careers link from the employer’s site. This curl command follows redirects and prints the final URL. For an embedded board, inspect the page’s link destinations or iframe source. In the browser’s Network panel, reload the page and look at the host for a request that actually returns jobs.</p>
+<p>Check the full hostname and path against the patterns below. A vendor name in a script or a URL query parameter is weak evidence. Confirm the posting or application page belongs to the employer.</p>
+<h3>Shell</h3><pre><code>curl -fsSL -o /dev/null -w &#39;%{url_effective}\n&#39; &#39;https://boards.greenhouse.io/stripe&#39;</code></pre>
+<h3>Node.js 18+ · save as a .mjs file</h3><pre><code>const url = new URL(process.argv[2] ?? &#39;https://job-boards.greenhouse.io/stripe&#39;);
+const host = url.hostname;
+const first = url.pathname.split(&#39;/&#39;).filter(Boolean)[0];
+const patterns = [
+    [&#39;Greenhouse&#39;, /^(boards|job-boards)([.]eu)?[.]greenhouse[.]io$/],
+    [&#39;Lever&#39;, /^jobs([.]eu)?[.]lever[.]co$/],
+    [&#39;Ashby&#39;, /^jobs[.]ashbyhq[.]com$/],
+    [&#39;Workable&#39;, /^apply[.]workable[.]com$/],
+    [&#39;SmartRecruiters&#39;, /^(jobs|careers)[.]smartrecruiters[.]com$/]
+];
+
+const ats = patterns.find(([, pattern]) =&gt; pattern.test(host))?.[0];
+const board = ats === &#39;Greenhouse&#39; ? url.searchParams.get(&#39;for&#39;) || first
+    : ats === &#39;Workable&#39; &amp;&amp; first === &#39;j&#39; ? null : first;
+console.log({ ats: ats ?? null, board: ats ? board ?? null : null, host });</code></pre>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Check the destination or embedded board"><table>
+<thead><tr><th scope="col">Field</th><th scope="col">What it contains</th></tr></thead>
+<tbody><tr><th scope="row"><code>hostname</code></th><td>Strong ATS clue when the hostname and path match a hosted careers board.</td></tr><tr><th scope="row"><code>path segments</code></th><td>Often give the board name or site ID. Keep case and region information.</td></tr><tr><th scope="row"><code>iframe src, application href, listing request host</code></th><td>Alternative sources when the visible employer URL stays on a custom domain.</td></tr></tbody></table></div></section>
+<section class="section"><h2>Hosted careers URL patterns</h2><div class="table-scroll" tabindex="0" role="region" aria-label="Hosted careers URL patterns"><table>
+<thead><tr><th scope="col">ATS</th><th scope="col">URL pattern</th><th scope="col">What to look for</th></tr></thead>
+<tbody><tr><th scope="row"><a href="/ats/greenhouse/">Greenhouse</a></th><td><code>job-boards.greenhouse.io/{board}, boards.greenhouse.io/{board}</code></td><td>The hosts also have EU variants. An embedded board can set ?for={board}.</td></tr><tr><th scope="row"><a href="/ats/lever/">Lever</a></th><td><code>jobs.lever.co/{board}, jobs.eu.lever.co/{board}</code></td><td>Keep the region with the board token.</td></tr><tr><th scope="row"><a href="/ats/ashby/">Ashby</a></th><td><code>jobs.ashbyhq.com/{board}</code></td><td>The first path segment is the board.</td></tr><tr><th scope="row"><a href="/ats/workable/">Workable</a></th><td><code>apply.workable.com/{account}</code></td><td>An individual /j/{shortcode} URL does not give the account.</td></tr><tr><th scope="row"><a href="/ats/smartrecruiters/">SmartRecruiters</a></th><td><code>jobs.smartrecruiters.com/{company}, careers.smartrecruiters.com/{company}</code></td><td>The first path segment is the company identifier.</td></tr><tr><th scope="row"><a href="/ats/recruitee/">Recruitee</a></th><td><code>{tenant}.recruitee.com</code></td><td>The subdomain identifies the hosted board.</td></tr><tr><th scope="row"><a href="/ats/personio/">Personio</a></th><td><code>{tenant}.jobs.personio.de, {tenant}.jobs.personio.com</code></td><td>The subdomain identifies the employer.</td></tr><tr><th scope="row"><a href="/ats/rippling/">Rippling</a></th><td><code>ats.rippling.com/{board}/jobs</code></td><td>There may be a locale before the board segment.</td></tr><tr><th scope="row"><a href="/ats/gem/">Gem</a></th><td><code>jobs.gem.com/{board}</code></td><td>The first path segment is the board.</td></tr><tr><th scope="row">Workday</th><td><code>{tenant}.wdNN.myworkdayjobs.com/{site}, wdNN.myworkdaysite.com/recruiting/{tenant}/{site}</code></td><td>Preserve host, tenant and site. A locale can precede the site or recruiting path.</td></tr><tr><th scope="row">Oracle Recruiting Cloud</th><td><code>*.oraclecloud.com/hcmUI/CandidateExperience/en/sites/{site}</code></td><td>The public careers URL contains its site identifier.</td></tr><tr><th scope="row"><a href="/ats/bamboohr/">BambooHR</a></th><td><code>{tenant}.bamboohr.com/careers</code></td><td>The tenant is the subdomain. Some links use /jobs.</td></tr><tr><th scope="row"><a href="/ats/teamtailor/">Teamtailor</a></th><td><code>{tenant}.teamtailor.com/jobs, {tenant}.na.teamtailor.com/jobs</code></td><td>Keep .na on boards using the North American host.</td></tr><tr><th scope="row"><a href="/ats/breezy/">Breezy HR</a></th><td><code>{tenant}.breezy.hr</code></td><td>The subdomain identifies the board.</td></tr><tr><th scope="row"><a href="/ats/jazzhr/">JazzHR</a></th><td><code>{tenant}.applytojob.com</code></td><td>The subdomain identifies the board.</td></tr><tr><th scope="row"><a href="/ats/jobvite/">Jobvite</a></th><td><code>jobs.jobvite.com/{company}/jobs, jobs.jobvite.com/careers/{company}</code></td><td>The company slug identifies the hosted page.</td></tr><tr><th scope="row">Pinpoint</th><td><code>{tenant}.pinpointhq.com</code></td><td>The subdomain identifies the board.</td></tr><tr><th scope="row">Homerun</th><td><code>{tenant}.homerun.co</code></td><td>The subdomain identifies the hosted board.</td></tr><tr><th scope="row"><a href="/ats/dvinci/">d.vinci</a></th><td><code>{tenant}.dvinci-hr.com</code></td><td>The path or query can select a specific public portal.</td></tr><tr><th scope="row"><a href="/ats/softgarden/">softgarden</a></th><td><code>{tenant}.career.softgarden.de</code></td><td>The subdomain identifies the board.</td></tr><tr><th scope="row"><a href="/ats/trakstar/">Trakstar Hire</a></th><td><code>{tenant}.hire.trakstar.com, {tenant}.recruiterbox.com</code></td><td>Both are hosted careers domains.</td></tr></tbody></table></div></section>
+<section class="section"><h2>Limits and pitfalls</h2><p>The script classifies five common hosted patterns. For other vendors, use the full table. A company can use several boards by brand or region, and old links can point to a previous vendor.</p>
+<p>Inspect a representative posting first. For a long list of companies, cache each confirmed board URL and refresh it when the link goes stale.</p>
+<p>Respect published limits. On HTTP 429, pause for the server’s <code>Retry-After</code> value when provided, or back off before a later attempt. Never use proxies to evade rate limits.</p></section>
+
+
+<section class="section"><h2>Sources</h2><ul class="related"><li><a href="https://github.com/job-data-labs/ats-job-board-apis#contents">Job Data Labs public board identification examples</a></li></ul></section>
+<p class="cta">Get public jobs from 21 ATSs in one schema with the <a href="https://apify.com/jobdatalabs/ats-job-scraper">ATS Job Scraper</a>. It includes a directory of 46,000+ public job boards, filters and only-new runs. At Free/Bronze rates, job rows cost $1.50 per 1,000 and a directory search adds $0.01 per run. Each run adds a start charge of $0.00005 per GB of memory (1 GB minimum). Apify Free includes $5 of monthly prepaid usage.
+<br><a href="https://apify.com/jobdatalabs/companies-hiring-scraper">Companies Hiring Scraper</a> · <a href="https://huggingface.co/datasets/jobdatalabs/ats-job-postings">Free job postings dataset</a> · <a href="https://github.com/job-data-labs/ats-job-board-apis">ATS API reference repo</a></p></article></main>
+<footer class="site-footer"><div class="wrap"><a href="/">Job Data Labs</a><a href="/about/">Sources and employer removal</a></div></footer>
+</body></html>

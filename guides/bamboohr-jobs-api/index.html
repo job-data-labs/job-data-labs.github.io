@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BambooHR Jobs API: Read a Public Careers Board | Job Data Labs</title>
+<meta name="description" content="Get public BambooHR openings from the employer’s careers list and read a selected job’s description and compensation text.">
+<link rel="canonical" href="https://job-data-labs.github.io/guides/bamboohr-jobs-api/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Job Data Labs">
+<meta property="og:title" content="BambooHR Jobs API: Read a Public Careers Board">
+<meta property="og:description" content="Get public BambooHR openings from the employer’s careers list and read a selected job’s description and compensation text.">
+<meta property="og:url" content="https://job-data-labs.github.io/guides/bamboohr-jobs-api/">
+<link rel="stylesheet" href="/site.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"BambooHR Jobs API: Read a Public Careers Board","description":"Get public BambooHR openings from the employer’s careers list and read a selected job’s description and compensation text.","dateModified":"2026-12-09","author":{"@type":"Organization","name":"Job Data Labs"},"publisher":{"@type":"Organization","name":"Job Data Labs"}}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="wrap site-nav"><a class="wordmark" href="/">Job Data Labs</a>
+<nav aria-label="Site"><a href="/">Directory</a><a href="/guides/">Guides</a><a href="/about/">About this data</a></nav></div></header>
+<main id="main" class="wrap"><article class="guide"><header class="page-head"><p class="eyebrow"><a href="/guides/">Guides</a></p>
+<h1>BambooHR Jobs API: Read a Public Careers Board</h1><p class="deck">On BambooHR-hosted careers pages that expose a public listing, /careers/list returns the employer’s open postings. Read /careers/{id}/detail on the same host for a selected job’s description and any published compensation text.</p><p class="muted">Last checked <time datetime="2026-12-09">2026-12-09</time></p></header>
+<section class="section"><h2>Read the employer’s list and a selected detail</h2><p>Use the subdomain from <code>https://{tenant}.bamboohr.com/careers</code>. The public list endpoint is <code>GET https://{tenant}.bamboohr.com/careers/list</code>. Read the <code>result</code> array. The <code>/careers/{id}/detail</code> response puts the detail in <code>result.jobOpening</code>.</p>
+<p>These routes serve the hosted careers page. BambooHR separately documents a credentialed employer API for applicant tracking.</p>
+<h3>Shell</h3><pre><code>curl -fsS &#39;https://ratehub.bamboohr.com/careers/list&#39;</code></pre>
+<h3>Node.js 18+ · save as a .mjs file</h3><pre><code>import { setTimeout as wait } from &#39;node:timers/promises&#39;;
+
+const tenant = process.argv[2] ?? &#39;ratehub&#39;;
+if (!/^[a-z0-9-]+$/i.test(tenant)) throw new Error(&#39;Use a tenant subdomain&#39;);
+const base = &#39;https://&#39; + tenant + &#39;.bamboohr.com/careers&#39;;
+async function get(url) {
+    const response = await fetch(url, { signal: AbortSignal.timeout(20_000) });
+    if (!response.ok) throw new Error(&#39;HTTP &#39; + response.status);
+    return response.json();
+}
+
+const { result: jobs } = await get(base + &#39;/list&#39;);
+for (const job of jobs) {
+    console.log(JSON.stringify({ id: job.id, title: job.jobOpeningName }));
+}
+if (jobs.length) {
+    await wait(1200);
+    const { result } = await get(base + &#39;/&#39; + encodeURIComponent(jobs[0].id) + &#39;/detail&#39;);
+    const detail = result?.jobOpening;
+    console.log(JSON.stringify({
+        description: detail?.description, compensation: detail?.compensation
+    }));
+}</code></pre>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Read the employer’s list and a selected detail"><table>
+<thead><tr><th scope="col">Field</th><th scope="col">What it contains</th></tr></thead>
+<tbody><tr><th scope="row"><code>result[].id, jobOpeningName, departmentLabel</code></th><td>List posting ID, display title and department label.</td></tr><tr><th scope="row"><code>atsLocation, location</code></th><td>Location fields where the employer supplies them.</td></tr><tr><th scope="row"><code>result.jobOpening.jobOpeningStatus</code></th><td>Detail status. A role can close between listing and detail reads.</td></tr><tr><th scope="row"><code>result.jobOpening.description, compensation</code></th><td>Detail HTML and compensation text, when provided.</td></tr></tbody></table></div></section>
+
+<section class="section"><h2>Limits and pitfalls</h2><p>The careers listing comes in one response. Read details for selected jobs only and cache successful reads. End the scan if a board requires credentials or returns a challenge.</p>
+<p>Treat compensation as free text. It can contain a range, a fixed amount or a note without amounts. Preserve units and currency only when the employer supplies them.</p>
+<p>Respect published limits. On HTTP 429, pause for the server’s <code>Retry-After</code> value when provided, or back off before a later attempt. Never use proxies to evade rate limits.</p></section>
+<section class="section"><h2>Examples from the directory</h2><ul class="related"><li><a href="/ats/bamboohr/">Companies using BambooHR</a> · <a href="/company/university-of-pikeville/">University of Pikeville</a>, <a href="/company/armstrong-fluid-technology/">Armstrong Fluid Technology</a>, <a href="/company/401-auto/">401 Auto</a></li></ul></section>
+
+<section class="section"><h2>Sources</h2><ul class="related"><li><a href="https://github.com/job-data-labs/ats-job-board-apis#bamboohr">Job Data Labs public BambooHR route notes</a></li><li><a href="https://documentation.bamboohr.com/reference/get-job-summaries">BambooHR employer API job summaries</a></li></ul></section>
+<p class="cta">Get public jobs from 21 ATSs in one schema with the <a href="https://apify.com/jobdatalabs/ats-job-scraper">ATS Job Scraper</a>. It includes a directory of 46,000+ public job boards, filters and only-new runs. At Free/Bronze rates, job rows cost $1.50 per 1,000 and a directory search adds $0.01 per run. Each run adds a start charge of $0.00005 per GB of memory (1 GB minimum). Apify Free includes $5 of monthly prepaid usage.
+<br><a href="https://apify.com/jobdatalabs/bamboohr-jobs-scraper">BambooHR Jobs Scraper</a> · <a href="https://huggingface.co/datasets/jobdatalabs/ats-job-postings">Free job postings dataset</a> · <a href="https://github.com/job-data-labs/ats-job-board-apis">ATS API reference repo</a></p></article></main>
+<footer class="site-footer"><div class="wrap"><a href="/">Job Data Labs</a><a href="/about/">Sources and employer removal</a></div></footer>
+</body></html>

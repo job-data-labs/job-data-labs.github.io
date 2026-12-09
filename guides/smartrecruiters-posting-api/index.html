@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SmartRecruiters Posting API: List Jobs and Details | Job Data Labs</title>
+<meta name="description" content="List public SmartRecruiters postings with limit and offset, then fetch selected job details, description sections, and application links.">
+<link rel="canonical" href="https://job-data-labs.github.io/guides/smartrecruiters-posting-api/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Job Data Labs">
+<meta property="og:title" content="SmartRecruiters Posting API: List Jobs and Details">
+<meta property="og:description" content="List public SmartRecruiters postings with limit and offset, then fetch selected job details, description sections, and application links.">
+<meta property="og:url" content="https://job-data-labs.github.io/guides/smartrecruiters-posting-api/">
+<link rel="stylesheet" href="/site.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"SmartRecruiters Posting API: List Jobs and Details","description":"List public SmartRecruiters postings with limit and offset, then fetch selected job details, description sections, and application links.","dateModified":"2026-12-09","author":{"@type":"Organization","name":"Job Data Labs"},"publisher":{"@type":"Organization","name":"Job Data Labs"}}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="wrap site-nav"><a class="wordmark" href="/">Job Data Labs</a>
+<nav aria-label="Site"><a href="/">Directory</a><a href="/guides/">Guides</a><a href="/about/">About this data</a></nav></div></header>
+<main id="main" class="wrap"><article class="guide"><header class="page-head"><p class="eyebrow"><a href="/guides/">Guides</a></p>
+<h1>SmartRecruiters Posting API: List Jobs and Details</h1><p class="deck">Use the public SmartRecruiters Posting API to list an employer’s published jobs and page by offset. Fetch the separate posting detail when you need the full description or apply URL.</p><p class="muted">Last checked <time datetime="2026-12-09">2026-12-09</time></p></header>
+<section class="section"><h2>Page the list and read a selected detail</h2><p>Take the first path segment from <code>jobs.smartrecruiters.com/{company}</code> or <code>careers.smartrecruiters.com/{company}</code>. The endpoint is <code>GET https://api.smartrecruiters.com/v1/companies/{company}/postings?limit=100&amp;offset=0</code>.</p>
+<p>Each page returns <code>content</code> and <code>totalFound</code>. Advance by the number of rows received until you reach that total. Add <code>q</code> for a text search, whose total covers only that search. For details, use the posting’s <code>ref</code> URL or append <code>/{id}</code> to the postings route.</p>
+<h3>Shell</h3><pre><code>curl -fsS &#39;https://api.smartrecruiters.com/v1/companies/boschgroup/postings?limit=100&amp;offset=0&#39;</code></pre>
+<h3>Node.js 18+ · save as a .mjs file</h3><pre><code>import { setTimeout as wait } from &#39;node:timers/promises&#39;;
+
+const company = encodeURIComponent((process.argv[2] ?? &#39;boschgroup&#39;).toLowerCase());
+const base = &#39;https://api.smartrecruiters.com/v1/companies/&#39; + company + &#39;/postings&#39;;
+async function get(url) {
+    const response = await fetch(url, { signal: AbortSignal.timeout(20_000) });
+    if (!response.ok) throw new Error(&#39;HTTP &#39; + response.status);
+    return response.json();
+}
+
+const seen = new Set();
+let total = Infinity;
+let firstId;
+for (let offset = 0; offset &lt; total; ) {
+    if (offset) await wait(1200);
+    const { content, totalFound } = await get(base + &#39;?limit=100&amp;offset=&#39; + offset);
+    if (!Array.isArray(content) || !Number.isSafeInteger(totalFound)) {
+        throw new Error(&#39;Unexpected list response&#39;);
+    }
+    total = totalFound;
+    if (!content.length &amp;&amp; offset &lt; total) throw new Error(&#39;Listing ended early&#39;);
+    if (!content.length) break;
+    offset += content.length;
+    const fresh = content.filter(job =&gt; !seen.has(job.id));
+    if (!fresh.length) throw new Error(&#39;Page repeated&#39;);
+    for (const job of fresh) {
+        firstId ??= job.id;
+        seen.add(job.id);
+        console.log(JSON.stringify({ id: job.id, title: job.name, location: job.location }));
+    }
+}
+if (firstId) {
+    await wait(1200);
+    const detail = await get(base + &#39;/&#39; + encodeURIComponent(firstId));
+    console.log(detail.jobAd?.sections?.jobDescription?.text);
+}</code></pre>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Page the list and read a selected detail"><table>
+<thead><tr><th scope="col">Field</th><th scope="col">What it contains</th></tr></thead>
+<tbody><tr><th scope="row"><code>content[], totalFound</code></th><td>Current page and number of results for the current query.</td></tr><tr><th scope="row"><code>id, name, company.name, ref</code></th><td>Posting ID, title, employer label and API detail URL.</td></tr><tr><th scope="row"><code>location.fullLocation, department.label, function.label, releasedDate</code></th><td>Display location, departmental or function labels and publication timestamp.</td></tr><tr><th scope="row"><code>jobAd.sections.jobDescription.text, postingUrl, applyUrl</code></th><td>Detail description HTML, public posting URL and application URL.</td></tr></tbody></table></div></section>
+
+<section class="section"><h2>Limits and pitfalls</h2><p>A large board can take many pages. Cache list pages and fetch detail only for jobs you intend to use. Use stable IDs to remove duplicates if records shift between pages.</p>
+<p>Other detail sections, including qualifications and additional information, can contain relevant requirements or pay text. Preserve section labels and handle missing fields.</p>
+<p>Respect published limits. On HTTP 429, pause for the server’s <code>Retry-After</code> value when provided, or back off before a later attempt. Never use proxies to evade rate limits.</p></section>
+<section class="section"><h2>Examples from the directory</h2><ul class="related"><li><a href="/ats/smartrecruiters/">Companies using SmartRecruiters</a> · <a href="/company/groupement-mousquetaires/">Groupement Mousquetaires</a>, <a href="/company/aecom/">AECOM</a>, <a href="/company/afry/">AFRY</a></li></ul></section>
+
+<section class="section"><h2>Sources</h2><ul class="related"><li><a href="https://developers.smartrecruiters.com/docs/endpoints">SmartRecruiters Posting API endpoints</a></li></ul></section>
+<p class="cta">Get public jobs from 21 ATSs in one schema with the <a href="https://apify.com/jobdatalabs/ats-job-scraper">ATS Job Scraper</a>. It includes a directory of 46,000+ public job boards, filters and only-new runs. At Free/Bronze rates, job rows cost $1.50 per 1,000 and a directory search adds $0.01 per run. Each run adds a start charge of $0.00005 per GB of memory (1 GB minimum). Apify Free includes $5 of monthly prepaid usage.
+<br><a href="https://apify.com/jobdatalabs/smartrecruiters-jobs-scraper">SmartRecruiters Jobs Scraper</a> · <a href="https://huggingface.co/datasets/jobdatalabs/ats-job-postings">Free job postings dataset</a> · <a href="https://github.com/job-data-labs/ats-job-board-apis">ATS API reference repo</a></p></article></main>
+<footer class="site-footer"><div class="wrap"><a href="/">Job Data Labs</a><a href="/about/">Sources and employer removal</a></div></footer>
+</body></html>

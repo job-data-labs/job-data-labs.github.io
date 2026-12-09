@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Job Postings API: Public Feeds, Scrapers and Data | Job Data Labs</title>
+<meta name="description" content="Compare employer ATS APIs, maintained scrapers, and public datasets. Fetch a live board and decide which source fits your job data pipeline.">
+<link rel="canonical" href="https://job-data-labs.github.io/guides/job-postings-api/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Job Data Labs">
+<meta property="og:title" content="Job Postings API: Public Feeds, Scrapers and Data">
+<meta property="og:description" content="Compare employer ATS APIs, maintained scrapers, and public datasets. Fetch a live board and decide which source fits your job data pipeline.">
+<meta property="og:url" content="https://job-data-labs.github.io/guides/job-postings-api/">
+<link rel="stylesheet" href="/site.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Job Postings API: Public Feeds, Scrapers and Data","description":"Compare employer ATS APIs, maintained scrapers, and public datasets. Fetch a live board and decide which source fits your job data pipeline.","dateModified":"2026-12-09","author":{"@type":"Organization","name":"Job Data Labs"},"publisher":{"@type":"Organization","name":"Job Data Labs"}}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="wrap site-nav"><a class="wordmark" href="/">Job Data Labs</a>
+<nav aria-label="Site"><a href="/">Directory</a><a href="/guides/">Guides</a><a href="/about/">About this data</a></nav></div></header>
+<main id="main" class="wrap"><article class="guide"><header class="page-head"><p class="eyebrow"><a href="/guides/">Guides</a></p>
+<h1>Job Postings API: Public Feeds, Scrapers and Data</h1><p class="deck">For live jobs from named employers, start with each company’s public ATS feed. Use a maintained scraper when you need one schema across many vendors, or use a dated public dataset for bulk analysis and prototyping.</p><p class="muted">Last checked <time datetime="2026-12-09">2026-12-09</time></p></header>
+<section class="section"><h2>Choose a source for your pipeline</h2>
+
+<div class="table-scroll" tabindex="0" role="region" aria-label="Choose a source for your pipeline"><table>
+<thead><tr><th scope="col">Source</th><th scope="col">Trade-off</th></tr></thead>
+<tbody><tr><th scope="row">Employer ATS feed</th><td>Read specific public boards live and keep source fields. You own board discovery, pagination, rate handling and schema changes.</td></tr><tr><th scope="row">Maintained scraper</th><td>Use one interface and normalized fields across supported vendors. Check coverage, freshness, output caps and collection cost.</td></tr><tr><th scope="row">Public dataset</th><td>Read many employers from a dated bulk export. Check the license, snapshot date and missing fields before using it for alerts or analysis.</td></tr></tbody></table></div></section>
+<section class="section"><h2>Fetch one live board and map the fields</h2><p>For example, <code>GET https://boards-api.greenhouse.io/v1/boards/stripe/jobs</code> returns one current board as a <code>jobs</code> array. A company board endpoint covers that board alone. Record the source board and when you fetched it so you can compare it with other feeds.</p>
+<h3>Shell</h3><pre><code>curl -fsS &#39;https://boards-api.greenhouse.io/v1/boards/stripe/jobs&#39;</code></pre>
+<h3>Node.js 18+ · save as a .mjs file</h3><pre><code>const board = &#39;stripe&#39;;
+const url = &#39;https://boards-api.greenhouse.io/v1/boards/&#39; + board + &#39;/jobs&#39;;
+const response = await fetch(url, { signal: AbortSignal.timeout(20_000) });
+if (!response.ok) throw new Error(&#39;HTTP &#39; + response.status);
+const { jobs } = await response.json();
+for (const job of jobs) {
+    console.log(JSON.stringify({
+        id: [&#39;greenhouse&#39;, board, job.id].join(&#39;:&#39;), title: job.title,
+        location: job.location?.name ?? null, jobUrl: job.absolute_url
+    }));
+}</code></pre>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Fetch one live board and map the fields"><table>
+<thead><tr><th scope="col">Field</th><th scope="col">What it contains</th></tr></thead>
+<tbody><tr><th scope="row"><code>id, title</code></th><td>Vendor posting ID and role title. Pair the ID with the source and board.</td></tr><tr><th scope="row"><code>location.name, absolute_url</code></th><td>Display location and public posting link.</td></tr><tr><th scope="row"><code>updated_at, first_published</code></th><td>Modification date and, when supplied, first publication date.</td></tr></tbody></table></div></section>
+
+<section class="section"><h2>Limits and pitfalls</h2><p>Public feeds cover employer-published jobs on the boards you read. Totals, publication dates, full descriptions and compensation will vary. Check the employer’s page before treating a row as live.</p>
+<p>Stagger reads per host and cache responses. A snapshot avoids repeated requests for historical analysis, though its jobs may have changed since publication.</p>
+<p>Respect published limits. On HTTP 429, pause for the server’s <code>Retry-After</code> value when provided, or back off before a later attempt. Never use proxies to evade rate limits.</p></section>
+
+<section class="section"><h2>Related guides</h2><ul class="hub-list guide-list"><li><div><a href="/guides/greenhouse-job-board-api/">Greenhouse Job Board API: List Jobs and Pay Ranges</a></div></li><li><div><a href="/guides/lever-postings-api/">Lever Postings API: List and Page Company Jobs</a></div></li><li><div><a href="/guides/ashby-job-board-api/">Ashby Job Board API: List Jobs and Compensation</a></div></li><li><div><a href="/guides/which-ats-does-a-company-use/">Which ATS Does a Company Use? Check Its Careers URL</a></div></li></ul></section>
+<section class="section"><h2>Sources</h2><ul class="related"><li><a href="https://docs.greenhouse.io/job-board.html">Greenhouse Job Board API</a></li></ul></section>
+<p class="cta">Get public jobs from 21 ATSs in one schema with the <a href="https://apify.com/jobdatalabs/ats-job-scraper">ATS Job Scraper</a>. It includes a directory of 46,000+ public job boards, filters and only-new runs. At Free/Bronze rates, job rows cost $1.50 per 1,000 and a directory search adds $0.01 per run. Each run adds a start charge of $0.00005 per GB of memory (1 GB minimum). Apify Free includes $5 of monthly prepaid usage.
+<br><a href="https://apify.com/jobdatalabs/companies-hiring-scraper">Companies Hiring Scraper</a> · <a href="https://huggingface.co/datasets/jobdatalabs/ats-job-postings">Free job postings dataset</a> · <a href="https://github.com/job-data-labs/ats-job-board-apis">ATS API reference repo</a></p></article></main>
+<footer class="site-footer"><div class="wrap"><a href="/">Job Data Labs</a><a href="/about/">Sources and employer removal</a></div></footer>
+</body></html>
