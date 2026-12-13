@@ -12,14 +12,21 @@
 <meta property="og:description" content="Track new jobs across company career sites with stable posting IDs, a saved set of seen jobs, and a schedule that handles failed board reads.">
 <meta property="og:url" content="https://job-data-labs.github.io/guides/monitor-new-job-postings/">
 <link rel="stylesheet" href="/site.css">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Monitor New Job Postings Across Companies","description":"Track new jobs across company career sites with stable posting IDs, a saved set of seen jobs, and a schedule that handles failed board reads.","dateModified":"2026-12-09","author":{"@type":"Organization","name":"Job Data Labs"},"publisher":{"@type":"Organization","name":"Job Data Labs"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Monitor New Job Postings Across Companies","description":"Track new jobs across company career sites with stable posting IDs, a saved set of seen jobs, and a schedule that handles failed board reads.","dateModified":"2026-12-13","author":{"@type":"Organization","name":"Job Data Labs"},"publisher":{"@type":"Organization","name":"Job Data Labs"}}</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header"><div class="wrap site-nav"><a class="wordmark" href="/">Job Data Labs</a>
 <nav aria-label="Site"><a href="/">Directory</a><a href="/guides/">Guides</a><a href="/about/">About this data</a></nav></div></header>
 <main id="main" class="wrap"><article class="guide"><header class="page-head"><p class="eyebrow"><a href="/guides/">Guides</a></p>
-<h1>Monitor New Job Postings Across Companies</h1><p class="deck">To monitor new jobs, fetch your chosen company boards on a schedule and compare stable posting IDs with a saved set of IDs you have already seen. Alert on unfamiliar IDs and keep the saved state when any board read fails.</p><p class="muted">Last checked <time datetime="2026-12-09">2026-12-09</time></p></header>
+<h1>Monitor New Job Postings Across Companies</h1><p class="deck">To monitor new jobs, fetch your chosen company boards on a schedule and compare stable posting IDs with a saved set of IDs you have already seen. Alert on unfamiliar IDs and keep the saved state when any board read fails.</p><p class="muted">Last checked <time datetime="2026-12-1326-12-13</time></p></header>
+<section class="section"><h2>Try a live two-employer feed</h2>
+<p><a href="https://apify.com/jobdatalabs/ats-job-scraper/examples/stripe-linear-job-feed">Export Stripe and Linear jobs to CSV</a>. The Apify task reads the two public boards and returns up to ten jobs.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Example job feed output"><table><caption>Sample output from <time datetime="2026-12-13">December 13, 2026</time> UTC</caption>
+<thead><tr><th scope="col">Company</th><th scope="col">Job title</th><th scope="col">Location</th></tr></thead><tbody>
+<tr><td>Stripe</td><td>Account Executive, AI Sales</td><td>San Francisco, CA</td></tr>
+<tr><td>Linear</td><td>Account Executive, Enterprise</td><td>Singapore</td></tr>
+</tbody></table></div></section>
 <section class="section"><h2>Fetch the boards, then diff the IDs</h2><p>This example polls <code>GET https://boards-api.greenhouse.io/v1/boards/{board}/jobs</code> for two boards and saves a local set of seen posting IDs. It prints current jobs on the first run. For a quiet launch, use that run to initialize state and start sending alerts on the next successful run.</p>
 <p>Schedule the saved script with cron or Task Scheduler and use one working directory per feed, with overlapping runs disabled. Store state on persistent disk. Keep the ATS, board token and posting ID together to distinguish overlapping numeric IDs.</p>
 <h3>Shell</h3><pre><code>curl -fsS &#39;https://boards-api.greenhouse.io/v1/boards/stripe/jobs&#39;</code></pre>
