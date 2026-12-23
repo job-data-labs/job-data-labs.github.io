@@ -12,17 +12,17 @@
 <meta property="og:description" content="Track new jobs across company career sites with stable posting IDs, a saved set of seen jobs, and a schedule that handles failed board reads.">
 <meta property="og:url" content="https://job-data-labs.github.io/guides/monitor-new-job-postings/">
 <link rel="stylesheet" href="/site.css">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Monitor New Job Postings Across Companies","description":"Track new jobs across company career sites with stable posting IDs, a saved set of seen jobs, and a schedule that handles failed board reads.","dateModified":"2026-12-13","author":{"@type":"Organization","name":"Job Data Labs"},"publisher":{"@type":"Organization","name":"Job Data Labs"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Monitor New Job Postings Across Companies","description":"Track new jobs across company career sites with stable posting IDs, a saved set of seen jobs, and a schedule that handles failed board reads.","dateModified":"2026-12-23","author":{"@type":"Organization","name":"Job Data Labs"},"publisher":{"@type":"Organization","name":"Job Data Labs"}}</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header"><div class="wrap site-nav"><a class="wordmark" href="/">Job Data Labs</a>
 <nav aria-label="Site"><a href="/">Directory</a><a href="/guides/">Guides</a><a href="/about/">About this data</a></nav></div></header>
 <main id="main" class="wrap"><article class="guide"><header class="page-head"><p class="eyebrow"><a href="/guides/">Guides</a></p>
-<h1>Monitor New Job Postings Across Companies</h1><p class="deck">To monitor new jobs, fetch your chosen company boards on a schedule and compare stable posting IDs with a saved set of IDs you have already seen. Alert on unfamiliar IDs and keep the saved state when any board read fails.</p><p class="muted">Last checked <time datetime="2026-12-1326-12-13</time></p></header>
+<h1>Monitor New Job Postings Across Companies</h1><p class="deck">To monitor new jobs, fetch your chosen company boards on a schedule and compare stable posting IDs with a saved set of IDs you have already seen. Alert on unfamiliar IDs and keep the saved state when any board read fails.</p><p class="muted">Last checked <time datetime="2026-12-13">2026-12-13</time></p></header>
 <section class="section"><h2>Try a live two-employer feed</h2>
-<p><a href="https://apify.com/jobdatalabs/ats-job-scraper/examples/stripe-linear-job-feed">Export Stripe and Linear jobs to CSV</a>. The Apify task reads the two public boards and returns up to ten jobs.</p>
-<div class="table-scroll" tabindex="0" role="region" aria-label="Example job feed output"><table><caption>Sample output from <time datetime="2026-12-13">December 13, 2026</time> UTC</caption>
+<p><a href="https://apify.com/jobdatalabs/ats-job-scraper/examples/stripe-linear-job-feed">Export Stripe and Linear jobs to CSV</a>. Ten jobs cost $0.01505 on Free or Bronze at 1 GB, including startup. Open Overview to find the application links.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Example job feed output"><table><caption>Two rows from the <time datetime="2026-12-23">2026-12-23</time> UTC run</caption>
 <thead><tr><th scope="col">Company</th><th scope="col">Job title</th><th scope="col">Location</th></tr></thead><tbody>
 <tr><td>Stripe</td><td>Account Executive, AI Sales</td><td>San Francisco, CA</td></tr>
 <tr><td>Linear</td><td>Account Executive, Enterprise</td><td>Singapore</td></tr>
@@ -79,8 +79,7 @@ await rename(state + &#39;.tmp&#39;, state);</code></pre>
 
 <section class="section"><h2>Related guides</h2><ul class="hub-list guide-list"><li><div><a href="/guides/greenhouse-job-board-api/">Greenhouse Job Board API: List Jobs and Pay Ranges</a></div></li><li><div><a href="/guides/job-postings-api/">Job Postings API: Public Feeds, Scrapers and Data</a></div></li></ul></section>
 <section class="section"><h2>Sources</h2><ul class="related"><li><a href="https://docs.greenhouse.io/job-board.html">Greenhouse Job Board API</a></li><li><a href="https://docs.apify.com/actors/running/schedules">Apify task schedules</a></li></ul></section>
-<p class="cta"><a href="https://apify.com/jobdatalabs/ats-job-scraper/examples/stripe-linear-job-feed">Try a 10-job feed from Stripe and Linear</a>. Ten jobs cost $0.01505 on Free or Bronze at 1 GB, including startup.
-<br>Use <a href="https://apify.com/jobdatalabs/ats-job-scraper">ATS Job Scraper</a> to <a href="https://apify.com/jobdatalabs/ats-job-scraper/examples/company-watchlist-alerts">track new postings at selected companies</a>. Repeat the watchlist with the same memory name to skip jobs already delivered.
+<p class="cta">Use <a href="https://apify.com/jobdatalabs/ats-job-scraper">ATS Job Scraper</a> to <a href="https://apify.com/jobdatalabs/ats-job-scraper/examples/company-watchlist-alerts">track new postings at selected companies</a>. Repeat the watchlist with the same memory name to skip jobs already delivered.
 <br><a href="https://huggingface.co/datasets/jobdatalabs/ats-job-postings">Free job postings dataset</a> · <a href="https://github.com/job-data-labs/ats-job-board-apis">ATS API reference repo</a></p></article></main>
 <footer class="site-footer"><div class="wrap"><a href="/">Job Data Labs</a><a href="/about/">Sources and employer removal</a></div></footer>
 </body></html>
