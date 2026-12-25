@@ -20,12 +20,12 @@
 <nav aria-label="Site"><a href="/">Directory</a><a href="/guides/">Guides</a><a href="/about/">About this data</a></nav></div></header>
 <main id="main" class="wrap"><article class="guide"><header class="page-head"><p class="eyebrow"><a href="/guides/">Guides</a></p>
 <h1>Workday Jobs API: Read Public Career Site Listings</h1><p class="deck">Workday’s hosted careers pages load job listings from a JSON route under /wday/cxs/{tenant}/{site}/jobs. This route has no published public API contract, so availability and limits can vary by career site.</p><p class="muted">Last checked <time datetime="2026-12-09">2026-12-09</time></p></header>
-<section class="section"><h2>Find the tenant, site and listing route</h2><p>On <code>ocbc.wd102.myworkdayjobs.com/External</code>, the host is <code>ocbc.wd102.myworkdayjobs.com</code>, the tenant is <code>ocbc</code>, and the site is <code>External</code>. Preserve the capitalization of the site. URLs like <code>wdNN.myworkdaysite.com/recruiting/{tenant}/{site}</code> put both identifiers in the path.</p>
+<section class="section"><h2>Find the tenant, site and listing route</h2><p>On <code>oanda.wd10.myworkdayjobs.com/External</code>, the host is <code>oanda.wd10.myworkdayjobs.com</code>, the tenant is <code>oanda</code>, and the site is <code>External</code>. Preserve the capitalization of the site. URLs like <code>wdNN.myworkdaysite.com/recruiting/{tenant}/{site}</code> put both identifiers in the path.</p>
 <p>Send a JSON <code>POST</code> to <code>https://{host}/wday/cxs/{tenant}/{site}/jobs</code>. Use <code>appliedFacets: {}</code> and an empty <code>searchText</code> for an unfiltered list. Page in steps of 20. For one posting’s details, send a <code>GET</code> to the same CXS base with the listing’s <code>externalPath</code> appended.</p>
-<h3>Shell</h3><pre><code>curl -fsS &#39;https://ocbc.wd102.myworkdayjobs.com/wday/cxs/ocbc/External/jobs&#39; -H &#39;Content-Type: application/json&#39; --data &#39;{&quot;appliedFacets&quot;:{},&quot;limit&quot;:20,&quot;offset&quot;:0,&quot;searchText&quot;:&quot;&quot;}&#39;</code></pre>
+<h3>Shell</h3><pre><code>curl -fsS &#39;https://oanda.wd10.myworkdayjobs.com/wday/cxs/oanda/External/jobs&#39; -H &#39;Content-Type: application/json&#39; --data &#39;{&quot;appliedFacets&quot;:{},&quot;limit&quot;:20,&quot;offset&quot;:0,&quot;searchText&quot;:&quot;&quot;}&#39;</code></pre>
 <h3>Node.js 18+ · save as a .mjs file</h3><pre><code>import { setTimeout as wait } from &#39;node:timers/promises&#39;;
 
-const [host = &#39;ocbc.wd102.myworkdayjobs.com&#39;, tenant = &#39;ocbc&#39;, site = &#39;External&#39;]
+const [host = &#39;oanda.wd10.myworkdayjobs.com&#39;, tenant = &#39;oanda&#39;, site = &#39;External&#39;]
     = process.argv.slice(2);
 const base = &#39;https://&#39; + host + &#39;/wday/cxs/&#39;
     + encodeURIComponent(tenant) + &#39;/&#39; + encodeURIComponent(site);
@@ -67,7 +67,7 @@ if (total &gt; 2000) console.error(&#39;The scan capped at 2,000 results.&#39;);
 
 
 <section class="section"><h2>Sources</h2><ul class="related"><li><a href="https://github.com/job-data-labs/ats-job-board-apis#workday">Job Data Labs Workday route and field notes</a></li></ul></section>
-<p class="cta"><a href="https://apify.com/jobdatalabs/ats-job-scraper/examples/ocbc-workday-jobs">Export five jobs from OCBC on Workday</a>. Replace the URL with a public Workday careers page to check another employer. Five jobs cost $0.00755 at 1 GB on Free or Bronze.
+<p class="cta"><a href="https://apify.com/jobdatalabs/ats-job-scraper/examples/workday-company-jobs">Export five jobs from OANDA on Workday</a>. Replace the URL with a public Workday careers page to check another employer. Five jobs cost $0.00755 at 1 GB on Free or Bronze.
 <br><a href="https://apify.com/jobdatalabs/ats-job-scraper">ATS Job Scraper</a> also reads Greenhouse and Ashby boards. <a href="https://apify.com/jobdatalabs/ats-job-scraper/examples/stripe-linear-job-feed">Try a 10-job feed from Stripe and Linear</a>.
 <br><a href="https://huggingface.co/datasets/jobdatalabs/ats-job-postings">Free job postings dataset</a> · <a href="https://github.com/job-data-labs/ats-job-board-apis">ATS API reference repo</a></p></article></main>
 <footer class="site-footer"><div class="wrap"><a href="/">Job Data Labs</a><a href="/about/">Sources and employer removal</a></div></footer>
